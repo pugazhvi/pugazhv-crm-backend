@@ -36,6 +36,8 @@ services:
       PORT: 3000
       HOST: 0.0.0.0
       API_PREFIX: api
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-true}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
       DB_HOST: mysql
       DB_PORT: 3306
       DB_USERNAME: ${DB_USERNAME:-app_user}

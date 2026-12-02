@@ -29,9 +29,10 @@ export class ProductsService {
 
     const qb = this.productsRepository.createQueryBuilder('product');
     if (search) {
+      const escapedSearch = search.replace(/[\\%_]/g, '\\$&');
       qb.andWhere(
         '(product.name LIKE :search OR product.sku LIKE :search OR product.description LIKE :search)',
-        { search: `%${search}%` },
+        { search: `%${escapedSearch}%` },
       );
     }
     if (isActive !== undefined) {

@@ -6,6 +6,7 @@ import {
   IsOptional,
   IsString,
   Matches,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -36,6 +37,7 @@ export class CreateProductDto {
    */
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   /**
@@ -44,6 +46,7 @@ export class CreateProductDto {
    */
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(99999999.99)
   price: number;
 
   /**
@@ -53,6 +56,7 @@ export class CreateProductDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   stock?: number;
 
   /**

@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 
 export const PRODUCT_SORT_FIELDS = ['id', 'name', 'price', 'stock', 'createdAt'] as const;
 export type ProductSortField = (typeof PRODUCT_SORT_FIELDS)[number];
@@ -21,6 +21,7 @@ export class QueryProductDto {
   /** Search in name, sku and description */
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   search?: string;
 
   /** Filter by active flag */
