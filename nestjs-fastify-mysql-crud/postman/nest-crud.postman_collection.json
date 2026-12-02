@@ -1,0 +1,121 @@
+{
+  "info": {
+    "name": "NestJS Fastify MySQL CRUD",
+    "description": "End-to-end CRUD flow for the Products API. Run with: postman collection run postman/nest-crud.postman_collection.json",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "sku", "value": "" },
+    { "key": "productId", "value": "" }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!pm.collectionVariables.get('sku')) {",
+          "  pm.collectionVariables.set('sku', 'TEST-' + Date.now());",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Health check",
+      "request": { "method": "GET", "url": "{{baseUrl}}/health" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('status 200', () => pm.response.to.have.status(200));",
+        "pm.test('database up', () => pm.expect(pm.response.json().info.database.status).to.eql('up'));"
+      ] } }]
+    },
+    {
+      "name": "Create product",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/products",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"sku\": \"{{sku}}\",\n  \"name\": \"Test Headphones\",\n  \"description\": \"Noise cancelling\",\n  \"price\": 2499.99,\n  \"stock\": 10\n}" }
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('status 201', () => pm.response.to.have.status(201));",
+        "const body = pm.response.json();",
+        "pm.test('has id and numeric price', () => { pm.expect(body.id).to.be.a('number'); pm.expect(body.price).to.eql(2499.99); });",
+        "pm.collectionVariables.set('productId', body.id);"
+      ] } }]
+    },
+    {
+      "name": "Create duplicate SKU -> 409",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/products",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"sku\": \"{{sku}}\",\n  \"name\": \"Dup\",\n  \"price\": 1\n}" }
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('status 409', () => pm.response.to.have.status(409));"
+      ] } }]
+    },
+    {
+      "name": "Create invalid -> 400",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/products",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"\",\n  \"price\": -5\n}" }
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('status 400', () => pm.response.to.have.status(400));",
+        "pm.test('lists validation errors', () => pm.expect(pm.response.json().message).to.be.an('array').that.is.not.empty);"
+      ] } }]
+    },
+    {
+      "name": "List products (search + paging)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/products?page=1&limit=5&search=Headphones&sortBy=price&order=desc" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('status 200', () => pm.response.to.have.status(200));",
+        "const body = pm.response.json();",
+        "pm.test('paginated shape', () => { pm.expect(body.data).to.be.an('array'); pm.expect(body.meta.limit).to.eql(5); });",
+        "pm.test('finds created product', () => pm.expect(body.data.some(p => p.sku === pm.collectionVariables.get('sku'))).to.be.true);"
+      ] } }]
+    },
+    {
+      "name": "Get product by id",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/products/{{productId}}" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('status 200', () => pm.response.to.have.status(200));",
+        "pm.test('same id', () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('productId'))));"
+      ] } }]
+    },
+    {
+      "name": "Update product (PATCH)",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/products/{{productId}}",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"price\": 1999.5,\n  \"stock\": 3,\n  \"isActive\": false\n}" }
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('status 200', () => pm.response.to.have.status(200));",
+        "const body = pm.response.json();",
+        "pm.test('fields updated', () => { pm.expect(body.price).to.eql(1999.5); pm.expect(body.stock).to.eql(3); pm.expect(body.isActive).to.eql(false); });"
+      ] } }]
+    },
+    {
+      "name": "Delete product",
+      "request": { "method": "DELETE", "url": "{{baseUrl}}/api/products/{{productId}}" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('status 204', () => pm.response.to.have.status(204));"
+      ] } }]
+    },
+    {
+      "name": "Get deleted product -> 404",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/products/{{productId}}" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('status 404', () => pm.response.to.have.status(404));"
+      ] } }]
+    }
+  ]
+}
